@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HttpClientManager Migration & External Proxy Adoption</title>
+<style>
+  :root { color-scheme: light; --ink:#202938; --muted:#667085; --line:#e5e9f0; --soft:#f6f8fb; --blue:#2563eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f7f8fa; color:var(--ink); font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:1440px; margin:0 auto; padding:32px 24px 48px; }
+  header { margin-bottom:22px; }
+  h1 { font-size:clamp(22px,3vw,30px); line-height:1.2; margin:0 0 8px; letter-spacing:-.03em; }
+  .subtitle { color:var(--muted); margin:0; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin:20px 0 12px; }
+  .search { flex:1 1 280px; max-width:520px; position:relative; }
+  .search input { width:100%; border:1px solid #d7dce5; border-radius:9px; padding:11px 13px; font:inherit; background:#fff; outline:none; }
+  .search input:focus { border-color:var(--blue); box-shadow:0 0 0 3px #2563eb18; }
+  .count { color:var(--muted); font-size:13px; }
+  .table-wrap { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:auto; box-shadow:0 2px 8px #10182808; }
+  table { border-collapse:separate; border-spacing:0; width:100%; min-width:900px; }
+  th { position:sticky; top:0; z-index:1; background:#f2f5f9; color:#344054; text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.045em; font-weight:650; padding:13px 15px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:13px 15px; border-bottom:1px solid #edf0f4; vertical-align:top; }
+  tbody tr:last-child td { border-bottom:0; }
+  tbody tr:hover:not(.section-row) { background:#fafcff; }
+  .section-row td { background:#edf3fb; color:#24446f; font-weight:700; padding:10px 15px; border-bottom:1px solid #dce6f3; }
+  .section-row td:first-child { letter-spacing:.01em; }
+  .section-row td:not(:first-child) { display:none; }
+  .class-name { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12.5px; overflow-wrap:anywhere; }
+  .status { display:inline-block; border-radius:999px; padding:3px 9px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .verified { color:#067647; background:#ecfdf3; }
+  .pending { color:#8a4b08; background:#fff6e5; }
+  .empty { color:#98a2b3; }
+  .empty-state { padding:28px; text-align:center; color:var(--muted); display:none; }
+  footer { margin-top:14px; color:#98a2b3; font-size:12px; }
+  @media (max-width:700px) { main { padding:22px 12px 32px; } .toolbar { align-items:stretch; } .search { max-width:none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>HttpClientManager Migration &amp; External Proxy Adoption</h1>
+    <p class="subtitle">Shared migration tracker</p>
+  </header>
+  <div class="toolbar">
+    <label class="search">
+      <input id="search" type="search" placeholder="Search class, usage, owner, status or comments…" aria-label="Search table">
+    </label>
+    <div class="count" id="count" aria-live="polite"></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty-state" id="empty">No matching rows found.</div>
+  </div>
+  <footer>Static HTML · No login, server-side code, external libraries or build step required.</footer>
+</main>
+<script>
+const source = {"headers": ["Class Name", "Previous usage", "Current Usage", "Module Owner", "Verified", "Comments"], "rows": [{"cells": ["HttpURLConnection", "", "", "", "", ""], "section": true}, {"cells": ["com.zoho.zero.integration.OAuthHandler", "HttpURLConnection", "execute()", "Aravind Rangaraj", "Internal call only in IN. Others cross DC, Aravind will take care of segregation later", ""], "section": false}, {"cells": ["com.zoho.appsense.tool.pdfgen.PdfGenUtil", "HttpURLConnection", "executeWithoutProxy()", "Ruban", "Verified", ""], "section": false}, {"cells": ["com.zoho.appsense.firewall.agent.notification.HttpNotifier", "HttpURLConnection", "executeWithoutProxy()", "Abinisha", "Verified", ""], "section": false}, {"cells": ["Jsoup", "", "", "", "", ""], "section": true}, {"cells": ["com.zoho.appsense.contentdetection.detectors.JsoupConnection", "Jsoup.connect", "With Proxy", "Aravind Rangaraj", "Verified", ""], "section": false}, {"cells": ["com.zoho.waf.tip.domain.DomainAssociateDataPopulator", "Jsoup.connect", "With Proxy", "Ruban", "Verified", ""], "section": false}, {"cells": ["com.zoho.waf.tip.url.UrlInfo", "Jsoup.connect", "With Proxy", "Ruban", "Verified", ""], "section": false}, {"cells": ["com.zoho.amw.urlscan.UrlScanner", "Jsoup.connect", "With Proxy", "Ruban", "Verified", ""], "section": false}, {"cells": ["com.zoho.amw.urlscan.DomainScanner", "Jsoup.connect", "With Proxy", "Ruban", "Verified", ""], "section": false}, {"cells": ["HttpsURLConnection / TLS handshake", "", "", "", "", ""], "section": true}, {"cells": ["com.zoho.appsense.tool.httpsCertificate.Certificate", "HttpsURLConnection", "With Proxy", "Sangeeth", "Verified", ""], "section": false}, {"cells": ["com.zoho.truststore.ConnectionChecker", "HttpsURLConnection", "With Proxy", "Divya Subbiah", "Verified", ""], "section": false}, {"cells": ["Antispam/Antifraud", "", "", "", "", ""], "section": true}, {"cells": ["com.zoho.zs.antispam.core.processors.ContentPostProcessor", "HttpURLConnection", "execute() and executeWithoutProxy()", "Gopalakrishnan", "", ""], "section": false}, {"cells": ["com.zoho.zs.antifraud.ftools.url.UrlStatusClassifier", "Jsoup.connect", "With Proxy", "Gopalakrishnan", "", "Uses a separate hc4 client WebsiteAnalyzer. Need to handle this"], "section": false}, {"cells": ["com.zoho.zs.antifraud.web.resource.TestResource", "Jsoup.connect", "execute()", "Gopalakrishnan", "", ""], "section": false}, {"cells": ["com.zoho.zs.antifraud.common.util.HTTPMultipart", "HttpURLConnection", "Without Proxy", "Gopalakrishnan", "", ""], "section": false}, {"cells": ["com.zoho.zs.antispam.core.task.UrlStatusDetector", "HttpURLConnection", "With Proxy", "Gopalakrishnan", "", ""], "section": false}, {"cells": ["com.zoho.zs.antifraud.attack.util.ChatUtil", "HttpURLConnection", "Without Proxy", "Gopalakrishnan", "", ""], "section": false}]};
+const thead = document.getElementById("thead");
+const tbody = document.getElementById("tbody");
+const search = document.getElementById("search");
+const count = document.getElementById("count");
+const empty = document.getElementById("empty");
+
+const headRow = document.createElement("tr");
+source.headers.forEach(label => {
+  const th = document.createElement("th");
+  th.textContent = label;
+  headRow.appendChild(th);
+});
+thead.appendChild(headRow);
+
+function render() {
+  const query = search.value.trim().toLowerCase();
+  tbody.replaceChildren();
+  let visible = 0;
+  let totalDataRows = 0;
+
+  source.rows.forEach(item => {
+    if (item.section) {
+      const tr = document.createElement("tr");
+      tr.className = "section-row";
+      const td = document.createElement("td");
+      td.colSpan = source.headers.length;
+      td.textContent = item.cells[0];
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    totalDataRows++;
+    const matches = item.cells.join(" ").toLowerCase().includes(query);
+    if (!matches) return;
+
+    visible++;
+    const tr = document.createElement("tr");
+    item.cells.forEach((value, index) => {
+      const td = document.createElement("td");
+      if (index === 0) td.className = "class-name";
+
+      if (index === 4 && value.trim()) {
+        const badge = document.createElement("span");
+        badge.className = "status " + (value.trim().toLowerCase() === "verified" ? "verified" : "pending");
+        badge.textContent = value;
+        td.appendChild(badge);
+      } else {
+        td.textContent = value || "—";
+        if (!value) td.className = "empty";
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  // Hide section labels that have no visible data row beneath them.
+  const trs = Array.from(tbody.children);
+  for (let i = 0; i < trs.length; i++) {
+    if (!trs[i].classList.contains("section-row")) continue;
+    let hasData = false;
+    for (let j = i + 1; j < trs.length && !trs[j].classList.contains("section-row"); j++) {
+      hasData = true;
+      break;
+    }
+    if (!hasData) trs[i].remove();
+  }
+
+  count.textContent = `Showing ${visible} of ${totalDataRows} entries`;
+  empty.style.display = visible ? "none" : "block";
+}
+search.addEventListener("input", render);
+render();
+</script>
+</body>
+</html>
